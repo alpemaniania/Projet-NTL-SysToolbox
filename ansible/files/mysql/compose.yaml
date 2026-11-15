@@ -1,0 +1,29 @@
+# MySQL de la base WMS (VM WMS-DB). Données dans le volume "donnees".
+# Repartir d'une base neuve : docker compose down -v && docker compose up -d
+name: mysql-wms
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "3306:3306"
+    volumes:
+      - donnees:/var/lib/mysql
+      - ./initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [wms]
+
+volumes:
+  donnees:
+
+networks:
+  wms:
+    ipam:
+      config:
+        - subnet: 172.31.0.0/24   # doit correspondre au compte zbx_monitor

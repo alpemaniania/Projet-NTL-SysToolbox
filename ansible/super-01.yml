@@ -1,0 +1,33 @@
+# SUPER-01 : Zabbix 7.0 LTS en conteneurs + prérequis de NTL-SysToolbox.
+- name: SUPER-01 - Zabbix et outillage
+  hosts: super-01
+  vars:
+    zabbix_dir: /opt/zabbix
+  tasks:
+    - name: Dossier Zabbix
+      ansible.builtin.file:
+        path: "{{ zabbix_dir }}"
+        state: directory
+        mode: "0750"
+
+    - name: Fichier compose
+      ansible.builtin.copy:
+        src: zabbix/compose.yaml
+        dest: "{{ zabbix_dir }}/compose.yaml"
+        mode: "0640"
+
+    - name: Secrets (.env lisible par root seulement)
+      ansible.builtin.template:
+        src: zabbix.env.j2
+        dest: "{{ zabbix_dir }}/.env"
+        mode: "0600"
+
+    - name: Démarrer Zabbix
+      community.docker.docker_compose_v2:
+        project_src: "{{ zabbix_dir }}"
+        state: present
+
+    - name: Prérequis de NTL-SysToolbox (venv Python, Git, nmap pour l'audit)
+      ansible.builtin.apt:
+        name: [python3-venv, git, nmap]
+        state: present

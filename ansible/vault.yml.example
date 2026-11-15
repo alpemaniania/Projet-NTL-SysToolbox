@@ -1,0 +1,13 @@
+# Modèle des secrets. Ne jamais commiter la version remplie.
+#   cp vault.yml.example group_vars/all/vault.yml
+#   (remplir les valeurs)
+#   ansible-vault encrypt group_vars/all/vault.yml
+# Mots de passe générés avec : openssl rand -hex 16
+# (hexadécimal = aucun caractère spécial à échapper dans les .env et le SQL)
+vault_sudo_password: "change-moi"
+vault_admin_dc01_password: "change-moi"
+vault_mysql_root_password: "change-moi"
+vault_wms_app_password: "change-moi"
+vault_ntl_backup_password: "change-moi"
+vault_zbx_monitor_password: "change-moi"
+vault_zbx_db_password: "change-moi"

@@ -1,0 +1,3 @@
+# Domaine AD du labo (Get-ADDomain : DNSRoot et NetBIOSName)
+domaine_ad: CHAUVES.AD
+domaine_netbios: CHAUVES

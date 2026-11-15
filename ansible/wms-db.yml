@@ -1,0 +1,41 @@
+# WMS-DB : MySQL 8.4 LTS en conteneur, base wms factice et comptes.
+# Le conteneur charge files/mysql/initdb/ au PREMIER démarrage uniquement.
+- name: WMS-DB - MySQL et base WMS factice
+  hosts: wms-db
+  vars:
+    mysql_dir: /opt/mysql-wms
+  tasks:
+    - name: Dossiers
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        mode: "0755"
+      loop:
+        - "{{ mysql_dir }}"
+        - "{{ mysql_dir }}/initdb"
+
+    - name: Fichier compose
+      ansible.builtin.copy:
+        src: mysql/compose.yaml
+        dest: "{{ mysql_dir }}/compose.yaml"
+        mode: "0644"
+
+    - name: Scripts d'initialisation (schéma, données, comptes)
+      ansible.builtin.copy:
+        src: "mysql/initdb/{{ item.fichier }}"
+        dest: "{{ mysql_dir }}/initdb/{{ item.fichier }}"
+        mode: "{{ item.mode }}"
+      loop:
+        - { fichier: 01-schema.sql, mode: "0644" }
+        - { fichier: 02-comptes.sh, mode: "0755" }
+
+    - name: Secrets (.env lisible par root seulement)
+      ansible.builtin.template:
+        src: mysql.env.j2
+        dest: "{{ mysql_dir }}/.env"
+        mode: "0600"
+
+    - name: Démarrer MySQL
+      community.docker.docker_compose_v2:
+        project_src: "{{ mysql_dir }}"
+        state: present

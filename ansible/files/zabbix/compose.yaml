@@ -1,0 +1,59 @@
+# Zabbix 7.0 LTS (VM SUPER-01) : base PostgreSQL, serveur, interface web.
+# Le mot de passe de la base vient du fichier .env (ZBX_DB_PASSWORD).
+name: zabbix
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: zabbix
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${ZBX_DB_PASSWORD:?ZBX_DB_PASSWORD manquant dans .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U zabbix -d zabbix"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [zbx]
+
+  zabbix-server:
+    image: zabbix/zabbix-server-pgsql:alpine-7.0-latest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_SERVER_HOST: postgres
+      POSTGRES_DB: zabbix
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${ZBX_DB_PASSWORD}
+    ports:
+      - "10051:10051"   # les agents actifs se connectent ici
+    networks: [zbx]
+
+  zabbix-web:
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.0-latest
+    restart: unless-stopped
+    depends_on: [zabbix-server]
+    environment:
+      ZBX_SERVER_HOST: zabbix-server
+      DB_SERVER_HOST: postgres
+      POSTGRES_DB: zabbix
+      POSTGRES_USER: zabbix
+      POSTGRES_PASSWORD: ${ZBX_DB_PASSWORD}
+      PHP_TZ: Europe/Paris
+    ports:
+      - "80:8080"       # interface web : http://<IP_SUPER01>/
+    networks: [zbx]
+
+volumes:
+  pgdata:
+
+networks:
+  zbx:
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24   # passerelle 172.30.0.1 = l'hôte SUPER-01 vu des conteneurs

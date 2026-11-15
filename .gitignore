@@ -1,0 +1,4 @@
+# Secrets : jamais dans Git
+.vault_pass
+**/.env
+*.retry

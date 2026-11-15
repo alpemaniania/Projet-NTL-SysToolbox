@@ -1,0 +1,12 @@
+# Boîte à outils du labo NTL (CTRL-01) : Ansible + OpenTofu.
+# Mêmes versions pour tout le groupe, rien à installer sur l'hôte.
+# Usage : docker compose run --rm toolbox <commande>
+services:
+  toolbox:
+    build: ./docker/toolbox
+    image: ntl-lab/toolbox:1.0
+    working_dir: /work/ansible
+    network_mode: host
+    volumes:
+      - ./:/work
+      - ~/.ssh/id_ed25519:/root/.ssh/id_ed25519:ro
