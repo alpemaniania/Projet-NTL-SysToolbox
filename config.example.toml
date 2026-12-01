@@ -1,0 +1,49 @@
+# Exemple de configuration de NTL-SysToolbox.
+#   cp config.example.toml config.toml     puis adapter
+# Une variable d'environnement (NTL_...) remplace la valeur de ce fichier.
+# AUCUN mot de passe ici : NTL_MYSQL_PASSWORD et NTL_WINRM_PASSWORD, ou saisie au menu.
+
+[ad]
+controleurs = ["192.168.10.1"]              # NTL_DC_HOSTS
+domaine = "CHAUVES.AD"                      # NTL_AD_DOMAINE
+nom_dns_test = "wms-db.CHAUVES.AD"          # NTL_DNS_TEST_NAME
+
+[winrm]
+utilisateur = "CHAUVES\\svc-ntltoolbox"     # NTL_WINRM_USER
+port = 5985
+tls = false                                 # true : HTTPS (port 5986)
+
+[ssh]
+serveurs = ["192.168.10.21"]                # NTL_LINUX_HOSTS
+utilisateur = "ntl-diag"                    # NTL_SSH_USER
+cle = "~/.ssh/id_ed25519"                   # NTL_SSH_KEY
+port = 22
+accepter_nouvelles_cles = false             # false : l'hôte doit être dans known_hosts
+
+[mysql]
+hote = "192.168.10.21"                      # NTL_MYSQL_HOST
+port = 3306
+base = "wms"                                # NTL_MYSQL_DB
+utilisateur = "ntl_backup"                  # NTL_MYSQL_USER
+tls = true                                  # connexion chiffrée
+ca = ""                                     # certificat de l'autorité : vérifie aussi le serveur
+
+[sorties]
+dossier = "sorties"                         # NTL_SORTIES, JSON de chaque exécution
+sauvegardes = "sauvegardes"                 # NTL_SAUVEGARDES
+rapports = "rapports"                       # NTL_RAPPORTS
+
+[seuils]                                    # [avertissement, critique], en %
+cpu = [80, 95]
+ram = [85, 95]
+disque = [80, 90]
+mysql_connexions = [70, 90]
+
+[audit]
+bientot_jours = 180                         # "bientôt non supporté" en dessous
+cibles = ["192.168.10.1", "192.168.10.21", "192.168.10.50", "192.168.10.60"]
+nmap = "nmap"
+max_adresses = 1024                         # refuse une plage plus grande
+
+[reseau]
+delai_s = 8
