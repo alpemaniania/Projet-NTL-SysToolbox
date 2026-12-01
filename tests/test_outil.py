@@ -179,6 +179,19 @@ class TestPlanification(unittest.TestCase):
             with self.assertRaises(config.ErreurConfig):
                 planification.etat(c, Resultat("t"), "../x")
 
+    def test_chute(self):
+        c = planification.chute
+        self.assertEqual(c({"a": 100}, {"a": 60}, 50), "")
+        self.assertIn("40", c({"a": 100}, {"a": 40}, 50))
+        self.assertIn("b", c({"a": 1, "b": 0}, {"a": 1}, 50))
+        self.assertEqual(c({}, {"a": 1}, 50), "")
+        with tempfile.TemporaryDirectory() as d:
+            co = conf(d)
+            planification.ecrire_etat(co, "sauvegarde", {"horodatage": datetime.now().astimezone().isoformat(), "alerte": "x"})
+            r = Resultat("t")
+            planification.etat(co, r, "sauvegarde")
+            self.assertEqual(r.code, AVERTISSEMENT)
+
     def test_copie_qui_n_avance_plus(self):
         with tempfile.TemporaryDirectory() as d:
             c = conf(d)

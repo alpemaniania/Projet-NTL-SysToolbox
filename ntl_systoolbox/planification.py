@@ -108,6 +108,17 @@ def _valide(conf, res, chemin):
 
 # ---- Fonctions de l'outil ----------------------------------------------------
 
+def chute(avant, apres, pourcentage):
+    """Compare deux sauvegardes : tables disparues ou forte baisse du nombre de lignes."""
+    perdues = sorted(set(avant) - set(apres))
+    a, b = sum(avant.values()), sum(apres.values())
+    if perdues:
+        return "table(s) disparue(s) : " + ", ".join(perdues)
+    if a and 100 * (a - b) / a >= pourcentage:
+        return f"{b} lignes au lieu de {a}"
+    return ""
+
+
 def auto(conf, res, base=None):
     """Cycle complet : sauvegarde, vérification, état, puis rétention."""
     base = base or conf["mysql"]["base"]
@@ -117,8 +128,20 @@ def auto(conf, res, base=None):
     m = _valide(conf, res, res.fichiers[0])
     if not m:
         return
+    alerte = ""
+    precedentes = [c for _, c in lister(conf["sorties"]["sauvegardes"], base) if c != res.fichiers[0]]
+    if precedentes:
+        try:
+            alerte = chute(_manifeste(precedentes[0])["tables"], m["tables"], conf["sauvegarde"]["chute_lignes_pct"])
+        except (OSError, ValueError, KeyError):
+            pass  # précédente illisible : rien à comparer
+    if alerte:
+        res.ajouter("contenu", AVERTISSEMENT, alerte)
     ecrire_etat(conf, "sauvegarde", {"horodatage": m["horodatage"], "fichier": os.path.basename(res.fichiers[0]),
-                                     "lignes": sum(m["tables"].values()), "octets": m["octets"]})
+                                     "lignes": sum(m["tables"].values()), "octets": m["octets"], "alerte": alerte})
+    if alerte:
+        res.ajouter("rétention", OK, "suspendue : contenu à vérifier")
+        return
     purger(conf, res, base, res.fichiers[0])
 
 
@@ -164,6 +187,8 @@ def etat(conf, res, quoi=None):
         j * 1440 for j in conf["sauvegarde"]["alerte_restauration_j"]]
     code = CRITIQUE if age >= c else AVERTISSEMENT if age >= a else OK
     res.donnees.update(d)
+    if d.get("alerte"):
+        res.ajouter("contenu", AVERTISSEMENT, str(d["alerte"]))
     res.ajouter(quoi, code, f"dernière réussite il y a {age:.0f} min ({quand:%d/%m/%Y %H:%M})", round(age))
 
 

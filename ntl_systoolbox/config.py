@@ -13,7 +13,8 @@ DEFAUTS = {
     "seuils": {"cpu": [80, 95], "ram": [85, 95], "disque": [80, 90], "mysql_connexions": [70, 90]},
     "audit": {"bientot_jours": 180, "cibles": [], "nmap": "nmap", "max_adresses": 1024},
     "sauvegarde": {"etat": "etat", "alerte_min": [90, 180], "alerte_restauration_j": [8, 15], "garder_heures": 48,
-                   "garder_jours": 7, "garder_semaines": 4, "garder_mois": 6, "image": "mysql:8.4"},
+                   "garder_jours": 7, "garder_semaines": 4, "garder_mois": 6, "chute_lignes_pct": 50,
+                   "image": "mysql:8.4"},
     "reseau": {"delai_s": 8},
 }
 
