@@ -183,6 +183,8 @@ class TestPlanification(unittest.TestCase):
         c = planification.chute
         self.assertEqual(c({"a": 100}, {"a": 60}, 50), "")
         self.assertIn("40", c({"a": 100}, {"a": 40}, 50))
+        self.assertIn("a : 0", c({"a": 100, "b": 5}, {"a": 0, "b": 900}, 50))  # total en hausse, table vidée
+        self.assertEqual(c({"a": 4}, {"a": 1}, 50), "")
         self.assertIn("b", c({"a": 1, "b": 0}, {"a": 1}, 50))
         self.assertEqual(c({}, {"a": 1}, 50), "")
         with tempfile.TemporaryDirectory() as d:

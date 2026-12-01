@@ -111,12 +111,12 @@ def _valide(conf, res, chemin):
 def chute(avant, apres, pourcentage):
     """Compare deux sauvegardes : tables disparues ou forte baisse du nombre de lignes."""
     perdues = sorted(set(avant) - set(apres))
-    a, b = sum(avant.values()), sum(apres.values())
     if perdues:
         return "table(s) disparue(s) : " + ", ".join(perdues)
-    if a and 100 * (a - b) / a >= pourcentage:
-        return f"{b} lignes au lieu de {a}"
-    return ""
+    # Table par table : un total stable peut cacher une table vidée. Les très petites tables sont ignorées.
+    baisses = [f"{t} : {apres[t]} lignes au lieu de {n}" for t, n in avant.items()
+               if n >= 10 and 100 * (n - apres[t]) / n >= pourcentage]
+    return " ; ".join(baisses)
 
 
 def auto(conf, res, base=None):
