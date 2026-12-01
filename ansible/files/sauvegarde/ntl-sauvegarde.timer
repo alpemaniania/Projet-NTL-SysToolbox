@@ -1,0 +1,10 @@
+[Unit]
+Description=Sauvegarde WMS toutes les heures
+
+[Timer]
+OnCalendar=hourly
+# Rattrape une execution manquee (machine eteinte).
+Persistent=true
+
+[Install]
+WantedBy=timers.target

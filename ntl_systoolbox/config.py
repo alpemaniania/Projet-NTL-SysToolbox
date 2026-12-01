@@ -12,6 +12,8 @@ DEFAUTS = {
     "sorties": {"dossier": "sorties", "sauvegardes": "sauvegardes", "rapports": "rapports"},
     "seuils": {"cpu": [80, 95], "ram": [85, 95], "disque": [80, 90], "mysql_connexions": [70, 90]},
     "audit": {"bientot_jours": 180, "cibles": [], "nmap": "nmap", "max_adresses": 1024},
+    "sauvegarde": {"etat": "etat", "alerte_min": [90, 180], "alerte_restauration_j": [8, 15], "garder_heures": 48,
+                   "garder_jours": 7, "garder_semaines": 4, "garder_mois": 6, "image": "mysql:8.4"},
     "reseau": {"delai_s": 8},
 }
 
@@ -31,6 +33,7 @@ ENV = {
     "NTL_SORTIES": ("sorties", "dossier"),
     "NTL_SAUVEGARDES": ("sorties", "sauvegardes"),
     "NTL_RAPPORTS": ("sorties", "rapports"),
+    "NTL_ETAT": ("sauvegarde", "etat"),
     "NTL_AUDIT_CIBLES": ("audit", "cibles"),
 }
 # Les secrets ne sont lus QUE dans l'environnement, jamais dans le fichier.
@@ -79,9 +82,14 @@ def charger(chemin=None, environ=None):
                 conf[section][cle] = _convertir(environ[nom], DEFAUTS[section][cle])
             except ValueError as e:
                 raise ErreurConfig(f"variable {nom} invalide") from e
-    for cle, valeur in conf["seuils"].items():
+    paires = {f"seuils.{c}": v for c, v in conf["seuils"].items()}
+    paires.update({f"sauvegarde.{c}": conf["sauvegarde"][c] for c in ("alerte_min", "alerte_restauration_j")})
+    for cle, valeur in paires.items():
         if len(valeur) != 2 or not all(isinstance(v, (int, float)) for v in valeur) or valeur[0] > valeur[1]:
-            raise ErreurConfig(f"seuils.{cle} : deux nombres attendus, [avertissement, critique]")
+            raise ErreurConfig(f"{cle} : deux nombres attendus, [avertissement, critique]")
+    for cle in ("garder_heures", "garder_jours", "garder_semaines", "garder_mois"):
+        if conf["sauvegarde"][cle] < 1:
+            raise ErreurConfig(f"sauvegarde.{cle} : 1 au minimum")
     conf["secrets"] = {nom: environ.get(var, "") for nom, var in SECRETS.items()}
     return conf
 

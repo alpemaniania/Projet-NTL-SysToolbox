@@ -1,0 +1,9 @@
+[Unit]
+Description=Deuxieme copie WMS toutes les heures, a la minute 20
+
+[Timer]
+OnCalendar=*:20
+Persistent=true
+
+[Install]
+WantedBy=timers.target

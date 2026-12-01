@@ -5,6 +5,7 @@ Le dump est écrit en Python : aucun client MySQL à installer, même code sous 
 
 import csv
 import hashlib
+import json
 import os
 import re
 
@@ -96,7 +97,10 @@ def sql(conf, res, base=None):
     h = empreinte(final)
     with _ouvrir(final + ".sha256", newline="\n") as f:
         f.write(f"{h}  {os.path.basename(final)}\n")
-    res.fichiers += [final, final + ".sha256"]
+    with _ouvrir(final + ".json", newline="\n") as f:
+        json.dump({"base": base, "serveur": conf["mysql"]["hote"], "horodatage": res.debut.isoformat(timespec="seconds"),
+                   "sha256": h, "octets": os.path.getsize(final), "tables": comptes}, f, ensure_ascii=False, indent=2)
+    res.fichiers += [final, final + ".sha256", final + ".json"]
     res.donnees.update(tables=comptes, sha256=h, octets=os.path.getsize(final))
     res.ajouter("sauvegarde", OK if comptes else CRITIQUE,
                 f"{len(comptes)} tables, {sum(comptes.values())} lignes, {os.path.getsize(final)} octets")
