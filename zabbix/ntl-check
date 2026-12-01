@@ -1,0 +1,10 @@
+#!/bin/bash
+# Appelé par l'agent Zabbix : renvoie seulement le code retour (0 à 3).
+case "$1" in ad | mysql) ;; *) echo 3; exit 0 ;; esac
+set -a
+. /etc/ntl-systoolbox/labo.env
+. /etc/ntl-systoolbox/secrets.env
+set +a
+export NTL_SORTIES=/var/lib/ntl-systoolbox
+/opt/ntl-systoolbox/.venv/bin/ntl diag "$1" --quiet > /dev/null 2>&1
+echo $?
