@@ -45,6 +45,7 @@
           Ip: "{{ hostvars['super-01']['ansible_host'] }}"
         script: |
           param([string]$Ip)
+          $ErrorActionPreference = 'Stop'
           $f = 'C:\Program Files\Zabbix Agent 2\zabbix_agent2.conf'
           $old = Get-Content $f
           $new = $old -replace '^Server=.*', "Server=$Ip" -replace '^ServerActive=.*', "ServerActive=$Ip"
