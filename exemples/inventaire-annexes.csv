@@ -1,0 +1,13 @@
+nom;ip;os;version
+Hyperviseur R630;;VMware ESXi;6.5
+IPBX-VM;192.168.10.40;CentOS;
+WMS-DB;192.168.10.21;Ubuntu;20.04
+WMS-APP;192.168.10.22;Ubuntu;20.04
+DC01;192.168.10.10;Windows Server;
+DC02;192.168.10.11;Windows Server;
+SUPER-01;192.168.10.50;Windows Server;
+Postes du siège;;Windows;11
+Postes de quai (W7);;Windows;7
+Postes de quai (W10);;Windows;10
+FortiGate 80D;;FortiOS;
+DrayTek Vigor 2860;;DrayOS;
