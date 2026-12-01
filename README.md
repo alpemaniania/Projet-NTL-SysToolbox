@@ -1,4 +1,19 @@
-# ntl-lab — labo de test de NTL-SysToolbox (MSPR E6.1)
+# NTL-SysToolbox (MSPR E6.1)
+
+Outil en ligne de commande pour NordTransit Logistics, sous Windows et Linux :
+diagnostic des services, sauvegarde de la base WMS, audit d'obsolescence.
+
+```bash
+pip install .
+ntl            # menu interactif
+ntl --help     # ligne de commande
+```
+
+Explication du code, installation et commandes : [docs/CODE.md](docs/CODE.md).
+
+---
+
+## Infrastructure : ntl-lab — labo de test de NTL-SysToolbox (MSPR E6.1)
 
 Configuration du labo en code : Ansible et OpenTofu tournent dans un conteneur
 sur CTRL-01, et configurent DC01 (Windows Server), WMS-DB (Ubuntu, MySQL 8.4 en conteneur)
