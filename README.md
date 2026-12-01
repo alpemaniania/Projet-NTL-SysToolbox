@@ -1,7 +1,7 @@
 # ntl-lab — labo de test de NTL-SysToolbox (MSPR E6.1)
 
 Configuration du labo en code : Ansible et OpenTofu tournent dans un conteneur
-sur CTRL-01, et configurent DC01 (Windows Server), WMS-DB (MySQL 8.4 en conteneur)
+sur CTRL-01, et configurent DC01 (Windows Server), WMS-DB (Ubuntu, MySQL 8.4 en conteneur)
 et SUPER-01 (Zabbix 7.0 LTS en conteneurs).
 
 Le guide pas à pas complet est dans le doc « Labo NTL-SysToolbox — guide d'installation pas à pas ».
@@ -26,6 +26,12 @@ nt ansible-playbook labo-ips.yml        # après l'installation des agents Zabbi
 
 1. Corriger `ansible/inventory.ini` (seule source de vérité des IP).
 2. `nt ansible-playbook labo-ips.yml` : DNS de DC01, agents Zabbix et adresses de l'outil.
+
+## Vérifier avant chaque commit
+
+```bash
+head -1 ansible/group_vars/all/vault.yml   # doit afficher $ANSIBLE_VAULT
+```
 
 ## Jamais dans Git
 
