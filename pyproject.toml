@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ntl-systoolbox"
+dynamic = ["version", "dependencies"]
+requires-python = ">=3.11"
+description = "Diagnostic, sauvegarde WMS et audit d'obsolescence"
+
+[project.scripts]
+ntl = "ntl_systoolbox.cli:main"
+
+[tool.setuptools]
+packages = ["ntl_systoolbox"]
+
+[tool.setuptools.dynamic]
+version = { attr = "ntl_systoolbox.__version__" }
+dependencies = { file = ["requirements.txt"] }

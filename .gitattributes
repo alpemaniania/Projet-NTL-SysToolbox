@@ -1,0 +1,5 @@
+# Scripts Linux : toujours en fins de ligne LF, meme clones sous Windows
+*.sh text eol=lf
+zabbix/* text eol=lf
+*.yml text eol=lf
+Dockerfile text eol=lf
