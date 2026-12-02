@@ -1,0 +1,21 @@
+[Unit]
+Description=Sauvegarde WMS : dump, verification et retention
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ntl-sauvegarde
+EnvironmentFile=/etc/ntl-systoolbox/sauvegarde.env
+Environment=NTL_SAUVEGARDES=/var/lib/ntl-sauvegarde/wms NTL_SORTIES=/var/lib/ntl-sauvegarde/sorties NTL_ETAT=/var/lib/ntl-etat
+ExecStart=/opt/ntl-systoolbox/.venv/bin/ntl sauvegarde auto
+TimeoutStartSec=30min
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadWritePaths=/var/lib/ntl-sauvegarde /var/lib/ntl-etat
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX

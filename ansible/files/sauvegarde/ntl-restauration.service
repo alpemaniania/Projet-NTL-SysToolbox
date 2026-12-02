@@ -1,0 +1,18 @@
+[Unit]
+Description=Test de restauration WMS dans un MySQL jetable
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+# root : necessaire pour utiliser Docker. Aucun mot de passe de la base n'est charge ici.
+Environment=NTL_SAUVEGARDES=/var/lib/ntl-sauvegarde/wms NTL_SORTIES=/var/lib/ntl-restauration NTL_ETAT=/var/lib/ntl-etat
+ExecStart=/opt/ntl-systoolbox/.venv/bin/ntl sauvegarde restauration
+StateDirectory=ntl-restauration
+StateDirectoryMode=0700
+TimeoutStartSec=1h
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+PrivateTmp=yes
+ReadWritePaths=/var/lib/ntl-etat

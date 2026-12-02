@@ -1,0 +1,9 @@
+[Unit]
+Description=Test de restauration WMS chaque dimanche
+
+[Timer]
+OnCalendar=Sun 03:15
+Persistent=true
+
+[Install]
+WantedBy=timers.target

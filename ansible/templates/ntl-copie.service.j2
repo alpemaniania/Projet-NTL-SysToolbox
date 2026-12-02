@@ -1,0 +1,22 @@
+[Unit]
+Description=Deuxieme copie des sauvegardes WMS (tiree depuis super-01)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=ntl-copie
+Environment=NTL_SAUVEGARDES=/var/lib/ntl-copie/wms NTL_SORTIES=/var/lib/ntl-copie/sorties NTL_ETAT=/var/lib/ntl-etat
+# --ignore-existing : un fichier deja copie n'est jamais remplace.
+# Pas de --delete : une suppression sur super-01 n'est pas recopiee.
+ExecStart=/usr/bin/rsync -rt --ignore-existing --exclude=*.part -e "ssh -i /var/lib/ntl-copie/.ssh/id_ed25519 -o BatchMode=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=15" ntl-sauvegarde@{{ hostvars['super-01']['ansible_host'] }}: /var/lib/ntl-copie/wms/
+ExecStart=/opt/ntl-systoolbox/.venv/bin/ntl sauvegarde controle
+TimeoutStartSec=30min
+UMask=0077
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ReadWritePaths=/var/lib/ntl-copie /var/lib/ntl-etat
+CapabilityBoundingSet=

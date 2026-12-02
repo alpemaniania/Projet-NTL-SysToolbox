@@ -1,0 +1,202 @@
+# Sauvegarde automatique : super-01 sauvegarde chaque heure, ctrl-01 vient chercher une copie.
+# Essai d'une branche : -e depot_version=feat/ma-branche
+
+- name: Outil sur super-01 et ctrl-01
+  hosts: super-01:ctrl-01
+  vars:
+    depot: https://github.com/alpemaniania/Projet-NTL-SysToolbox.git
+    depot_version: main
+  tasks:
+    - name: Paquets
+      ansible.builtin.apt:
+        name: [git, python3-venv, rsync]
+        update_cache: true
+        cache_valid_time: 3600
+
+    - name: Code de l'outil
+      ansible.builtin.git:
+        repo: "{{ depot }}"
+        dest: /opt/ntl-systoolbox
+        version: "{{ depot_version }}"
+        umask: "0022"
+      register: code
+
+    - name: Environnement Python
+      ansible.builtin.command: python3 -m venv /opt/ntl-systoolbox/.venv
+      args:
+        creates: /opt/ntl-systoolbox/.venv/bin/pip
+
+    - name: Commande ntl déjà installée ?
+      ansible.builtin.stat:
+        path: /opt/ntl-systoolbox/.venv/bin/ntl
+      register: ntl
+
+    - name: Installer l'outil
+      ansible.builtin.shell: umask 022 && .venv/bin/pip install --quiet --upgrade .
+      args:
+        chdir: /opt/ntl-systoolbox
+      when: code.changed or not ntl.stat.exists
+
+    - name: Nettoyage des JSON anciens
+      ansible.builtin.copy:
+        src: sauvegarde/ntl-systoolbox.conf
+        dest: /etc/tmpfiles.d/ntl-systoolbox.conf
+        mode: "0644"
+
+- name: super-01 - sauvegarde horaire et test de restauration
+  hosts: super-01
+  tasks:
+    - name: Compte de sauvegarde
+      ansible.builtin.user:
+        name: ntl-sauvegarde
+        system: true
+        home: /var/lib/ntl-sauvegarde
+        shell: /bin/sh
+        password: "*"
+
+    - name: Dossiers
+      ansible.builtin.file:
+        path: "{{ item.chemin }}"
+        state: directory
+        owner: ntl-sauvegarde
+        group: ntl-sauvegarde
+        mode: "{{ item.mode }}"
+      loop:
+        - { chemin: /var/lib/ntl-sauvegarde, mode: "0700" }
+        - { chemin: /var/lib/ntl-sauvegarde/wms, mode: "0700" }
+        - { chemin: /var/lib/ntl-sauvegarde/sorties, mode: "0700" }
+        - { chemin: /var/lib/ntl-etat, mode: "0755" }
+
+    - name: Dossier de configuration
+      ansible.builtin.file:
+        path: /etc/ntl-systoolbox
+        state: directory
+        owner: root
+        group: root
+        mode: "0755"
+
+    - name: Accès à la base (root seulement, chargé par systemd)
+      ansible.builtin.copy:
+        dest: /etc/ntl-systoolbox/sauvegarde.env
+        owner: root
+        group: root
+        mode: "0600"
+        content: |
+          NTL_MYSQL_HOST={{ hostvars['wms-db']['ansible_host'] }}
+          NTL_MYSQL_DB=wms
+          NTL_MYSQL_USER=ntl_backup
+          NTL_MYSQL_PASSWORD={{ vault_ntl_backup_password }}
+      no_log: true
+
+    - name: Services et minuteries
+      ansible.builtin.copy:
+        src: "sauvegarde/{{ item }}"
+        dest: "/etc/systemd/system/{{ item }}"
+        mode: "0644"
+      loop: [ntl-sauvegarde.service, ntl-sauvegarde.timer, ntl-restauration.service, ntl-restauration.timer]
+      notify: Recharger systemd
+
+    - name: Appliquer avant d'activer
+      ansible.builtin.meta: flush_handlers
+
+    - name: Activer les minuteries
+      ansible.builtin.systemd_service:
+        name: "{{ item }}"
+        enabled: true
+        state: started
+      loop: [ntl-sauvegarde.timer, ntl-restauration.timer]
+
+    - name: Clé publique du serveur SSH
+      ansible.builtin.slurp:
+        src: /etc/ssh/ssh_host_ed25519_key.pub
+      register: cle_hote
+  handlers:
+    - name: Recharger systemd
+      ansible.builtin.systemd_service:
+        daemon_reload: true
+
+- name: ctrl-01 - compte et clé de copie
+  hosts: ctrl-01
+  tasks:
+    - name: Compte de copie et sa clé SSH
+      ansible.builtin.user:
+        name: ntl-copie
+        system: true
+        home: /var/lib/ntl-copie
+        shell: /usr/sbin/nologin
+        password: "*"
+        generate_ssh_key: true
+        ssh_key_type: ed25519
+        ssh_key_file: .ssh/id_ed25519
+      register: copie
+
+    - name: Dossiers
+      ansible.builtin.file:
+        path: "{{ item.chemin }}"
+        state: directory
+        owner: ntl-copie
+        group: ntl-copie
+        mode: "{{ item.mode }}"
+      loop:
+        - { chemin: /var/lib/ntl-copie, mode: "0700" }
+        - { chemin: /var/lib/ntl-copie/wms, mode: "0700" }
+        - { chemin: /var/lib/ntl-copie/sorties, mode: "0700" }
+        - { chemin: /var/lib/ntl-etat, mode: "0755" }
+
+    - name: super-01 connu (pas de connexion à un inconnu)
+      ansible.builtin.known_hosts:
+        path: /var/lib/ntl-copie/.ssh/known_hosts
+        name: "{{ ip }}"
+        key: "{{ ip }} {{ cle }}"
+      vars:
+        ip: "{{ hostvars['super-01']['ansible_host'] }}"
+        cle: "{{ (hostvars['super-01']['cle_hote']['content'] | b64decode).split()[:2] | join(' ') }}"
+
+    - name: Droits du fichier known_hosts
+      ansible.builtin.file:
+        path: /var/lib/ntl-copie/.ssh/known_hosts
+        owner: ntl-copie
+        group: ntl-copie
+        mode: "0600"
+
+- name: super-01 - autoriser ctrl-01 en lecture seule
+  hosts: super-01
+  vars:
+    ip_ctrl: "{{ hostvars['ctrl-01']['ansible_host'] }}"
+  tasks:
+    - name: Clé limitée à la lecture des sauvegardes
+      ansible.posix.authorized_key:
+        user: ntl-sauvegarde
+        key: "{{ hostvars['ctrl-01']['copie']['ssh_public_key'] }}"
+        key_options: 'restrict,from="{{ ip_ctrl }}",command="/usr/bin/rrsync -ro /var/lib/ntl-sauvegarde/wms"'
+        exclusive: true
+
+- name: ctrl-01 - copie horaire
+  hosts: ctrl-01
+  tasks:
+    - name: Service de copie
+      ansible.builtin.template:
+        src: ntl-copie.service.j2
+        dest: /etc/systemd/system/ntl-copie.service
+        mode: "0644"
+      notify: Recharger systemd
+
+    - name: Minuterie de copie
+      ansible.builtin.copy:
+        src: sauvegarde/ntl-copie.timer
+        dest: /etc/systemd/system/ntl-copie.timer
+        mode: "0644"
+      notify: Recharger systemd
+
+    - name: Appliquer avant d'activer
+      ansible.builtin.meta: flush_handlers
+
+    - name: Activer la minuterie
+      ansible.builtin.systemd_service:
+        name: ntl-copie.timer
+        enabled: true
+        state: started
+  handlers:
+    - name: Recharger systemd
+      ansible.builtin.systemd_service:
+        daemon_reload: true

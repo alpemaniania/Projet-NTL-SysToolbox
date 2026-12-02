@@ -6,10 +6,10 @@ import json
 import os
 import tempfile
 import unittest
-from datetime import date
+from datetime import date, datetime, timedelta
 from unittest import mock
 
-from ntl_systoolbox import audit, cli, config, diagnostic, sauvegarde
+from ntl_systoolbox import audit, cli, config, diagnostic, planification, sauvegarde
 from ntl_systoolbox.registre import FONCTIONS
 from ntl_systoolbox.resultat import AVERTISSEMENT, CRITIQUE, INCONNU, OK, Resultat, pire, seuil
 
@@ -20,6 +20,7 @@ def conf(dossier=None):
     c = config.charger(environ={})
     if dossier:
         c["sorties"] = {"dossier": dossier + "/s", "sauvegardes": dossier + "/b", "rapports": dossier + "/r"}
+        c["sauvegarde"]["etat"] = dossier + "/e"
     return c
 
 
@@ -109,6 +110,110 @@ class TestSauvegarde(unittest.TestCase):
             r = Resultat("t")
             sauvegarde.verifier(conf(), r, f)
             self.assertEqual(r.code, CRITIQUE)
+
+
+class TestPlanification(unittest.TestCase):
+    def fabriquer(self, dossier, quand, contenu="SELECT 1;\n"):
+        os.makedirs(dossier, exist_ok=True)
+        f = os.path.join(dossier, f"wms_{quand:%Y-%m-%d_%H%M%S}.sql")
+        with open(f, "w", encoding="utf-8", newline="\n") as h:
+            h.write(contenu + sauvegarde.FIN + "\n")
+        e = sauvegarde.empreinte(f)
+        with open(f + ".sha256", "w", encoding="utf-8") as h:
+            h.write(e + "  x\n")
+        with open(f + ".json", "w", encoding="utf-8") as h:
+            json.dump({"horodatage": quand.astimezone().isoformat(), "sha256": e, "octets": 1, "tables": {"a": 2}}, h)
+        return f
+
+    def test_retention(self):
+        fin = datetime(2026, 12, 1, 12)
+        dates = [fin - timedelta(hours=h) for h in range(24 * 365)]
+        g = planification.a_garder(dates, fin)
+        self.assertEqual(len([d for d in g if fin - d <= timedelta(hours=48)]), 49)
+        jours = {d.date() for d in g}
+        self.assertTrue({(fin - timedelta(days=i)).date() for i in range(7)} <= jours)
+        self.assertEqual(len({(d.year, d.month) for d in g}), 6)
+        self.assertLess(len(g), 70)
+        self.assertEqual(planification.a_garder([], fin), set())
+        vieux = [fin - timedelta(days=900)]
+        self.assertEqual(planification.a_garder(vieux, fin), set(vieux))  # la seule restante est gardée
+
+    def test_purge_ne_touche_que_ses_fichiers(self):
+        with tempfile.TemporaryDirectory() as d:
+            c, b = conf(d), d + "/b"
+            recent = self.fabriquer(b, datetime.now())
+            vieux = [self.fabriquer(b, datetime.now() - timedelta(days=400 + i)) for i in range(30)]
+            for autre in ("notes.sql", "autre_2020-01-01_000000.sql", "wms_2020-99-99_000000.sql"):
+                open(os.path.join(b, autre), "w").close()
+            planification.purger(c, Resultat("t"), "wms", recent)
+            reste = set(os.listdir(b))
+            self.assertTrue({"notes.sql", "autre_2020-01-01_000000.sql", "wms_2020-99-99_000000.sql"} <= reste)
+            self.assertTrue(os.path.exists(recent))
+            self.assertLess(sum(os.path.exists(f) for f in vieux), 12)
+            for f in vieux:
+                self.assertEqual(os.path.exists(f), os.path.exists(f + ".json"))
+
+    def test_controle_et_etat(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = conf(d)
+
+            def code(fonction, *a):
+                r = Resultat("t")
+                fonction(c, r, *a)
+                return r.code
+            self.assertEqual(code(planification.controle), CRITIQUE)   # aucune sauvegarde
+            self.assertEqual(code(planification.etat, "copie"), CRITIQUE)
+            f = self.fabriquer(d + "/b", datetime.now())
+            self.assertEqual(code(planification.controle), OK)
+            self.assertEqual(code(planification.etat, "copie"), OK)
+            with open(f, "a") as h:
+                h.write("x")
+            self.assertEqual(code(planification.controle), CRITIQUE)   # fichier modifié
+            for minutes, attendu in ((30, OK), (100, AVERTISSEMENT), (300, CRITIQUE), (-60, INCONNU)):
+                quand = (datetime.now() - timedelta(minutes=minutes)).astimezone().isoformat()
+                planification.ecrire_etat(c, "sauvegarde", {"horodatage": quand})
+                self.assertEqual(code(planification.etat, "sauvegarde"), attendu, minutes)
+            with open(d + "/e/sauvegarde.json", "w") as h:
+                h.write("{")
+            self.assertEqual(code(planification.etat, "sauvegarde"), INCONNU)
+            with self.assertRaises(config.ErreurConfig):
+                planification.etat(c, Resultat("t"), "../x")
+
+    def test_chute(self):
+        c = planification.chute
+        self.assertEqual(c({"a": 100}, {"a": 60}, 50), "")
+        self.assertIn("40", c({"a": 100}, {"a": 40}, 50))
+        self.assertIn("a : 0", c({"a": 100, "b": 5}, {"a": 0, "b": 900}, 50))  # total en hausse, table vidée
+        self.assertEqual(c({"a": 4}, {"a": 1}, 50), "")
+        self.assertIn("b", c({"a": 1, "b": 0}, {"a": 1}, 50))
+        self.assertEqual(c({}, {"a": 1}, 50), "")
+        with tempfile.TemporaryDirectory() as d:
+            co = conf(d)
+            planification.ecrire_etat(co, "sauvegarde", {"horodatage": datetime.now().astimezone().isoformat(), "alerte": "x"})
+            r = Resultat("t")
+            planification.etat(co, r, "sauvegarde")
+            self.assertEqual(r.code, AVERTISSEMENT)
+
+    def test_copie_qui_n_avance_plus(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = conf(d)
+            self.fabriquer(d + "/b", datetime.now() - timedelta(hours=10))
+            planification.controle(c, Resultat("t"))
+            r = Resultat("t")
+            planification.etat(c, r, "copie")
+            self.assertEqual(r.code, CRITIQUE)
+
+    def test_echec_ne_purge_pas(self):
+        with tempfile.TemporaryDirectory() as d:
+            c = conf(d)
+            vieux = [self.fabriquer(d + "/b", datetime.now() - timedelta(days=400 + i)) for i in range(30)]
+            c["mysql"].update(hote="127.0.0.1", port=1, utilisateur="x")
+            c["secrets"]["mysql"] = "x"
+            r = Resultat("t")
+            planification.auto(c, r)
+            self.assertEqual(r.code, CRITIQUE)
+            self.assertTrue(all(os.path.exists(f) for f in vieux))
+            self.assertFalse(os.path.exists(d + "/e/sauvegarde.json"))
 
 
 class TestAudit(unittest.TestCase):

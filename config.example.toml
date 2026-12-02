@@ -45,5 +45,16 @@ cibles = ["192.168.10.1", "192.168.10.21", "192.168.10.50", "192.168.10.60"]
 nmap = "nmap"
 max_adresses = 1024                         # refuse une plage plus grande
 
+[sauvegarde]
+etat = "etat"                               # NTL_ETAT, lu par la supervision
+alerte_min = [90, 180]                      # âge de la dernière sauvegarde, en minutes
+alerte_restauration_j = [8, 15]             # âge du dernier test de restauration, en jours
+garder_heures = 48                          # tout est gardé pendant ce temps, puis la dernière de :
+garder_jours = 7
+garder_semaines = 4
+garder_mois = 6
+chute_lignes_pct = 50                       # avertit si le nombre de lignes baisse d'autant
+image = "mysql:8.4"                         # conteneur du test de restauration
+
 [reseau]
 delai_s = 8

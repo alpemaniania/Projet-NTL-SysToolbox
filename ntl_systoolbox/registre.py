@@ -5,7 +5,7 @@ Ajouter une fonction = ajouter une entrée ici, rien d'autre à modifier.
 
 from collections import namedtuple
 
-from . import audit, diagnostic, sauvegarde
+from . import audit, diagnostic, planification, sauvegarde
 
 
 class Argument(namedtuple("Argument", "nom question defaut", defaults=(None,))):
@@ -42,6 +42,12 @@ FONCTIONS = [
              (_base, Argument("table", "Table à exporter")), ("mysql",)),
     Fonction("sauvegarde", SAUV, "verifier", "Vérifier l'intégrité d'une sauvegarde SQL", sauvegarde.verifier,
              (Argument("fichier", "Fichier .sql"),)),
+    Fonction("sauvegarde", SAUV, "auto", "Cycle complet : sauvegarde, vérification, rétention", planification.auto, (_base,), ("mysql",)),
+    Fonction("sauvegarde", SAUV, "controle", "Contrôler la copie la plus récente et appliquer la rétention", planification.controle, (_base,)),
+    Fonction("sauvegarde", SAUV, "etat", "Âge de la dernière réussite (supervision)", planification.etat,
+             (Argument("quoi", "sauvegarde, copie ou restauration", lambda c: "sauvegarde"),)),
+    Fonction("sauvegarde", SAUV, "restauration", "Tester la restauration dans un MySQL jetable", planification.restauration,
+             (Argument("fichier", "Fichier .sql (Entrée : le plus récent)"),)),
     Fonction("audit", AUD, "scan", "Lister les composants d'une plage réseau", audit.scan,
              (Argument("cibles", "Plage (192.168.10.0/24) ou IP séparées par des virgules", _liste("audit", "cibles")),)),
     Fonction("audit", AUD, "os", "Versions et dates de fin de vie d'un OS", audit.versions_os,
