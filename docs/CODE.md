@@ -14,6 +14,7 @@ Projet-NTL-SysToolbox/
 │   ├── resultat.py        texte, JSON horodaté, codes 0 à 3
 │   ├── diagnostic.py      module 1 : AD/DNS, MySQL, Windows, Linux
 │   ├── sauvegarde.py      module 2 : SQL, CSV, vérification
+│   ├── planification.py   sauvegarde automatique : cycle, rétention, état, restauration
 │   └── audit.py           module 3 : scan, fins de vie, rapport
 ├── tests/                 tests automatiques, sans réseau
 ├── exemples/              inventaire CSV tiré des annexes du sujet
@@ -107,7 +108,9 @@ Le menu fait la même chose, après avoir demandé les arguments. **Ajouter une 
 - **Traçabilité** : nombre de lignes par table, empreinte et date dans le JSON.
 - **Échec** : code critique, et aucun fichier incomplet.
 - **CSV** : le nom de la table est comparé à la liste des tables, ce qui empêche une injection SQL.
-- **Limites** : procédures et événements non sauvegardés (avertissement s'ils sont visibles) ; pas de suppression automatique des anciennes sauvegardes.
+- **Limites** : procédures et événements non sauvegardés (avertissement s'ils sont visibles).
+
+**Sauvegarde automatique** (`planification.py`, déployée par `ansible/sauvegarde.yml`) : toutes les heures sur super-01, copie tirée par ctrl-01, test de restauration chaque dimanche, rétention 48 h / 7 jours / 4 semaines / 6 mois, alerte si le contenu chute. Commandes : `ntl sauvegarde auto | controle | etat | restauration`. Détails dans le document « Sauvegarde WMS ».
 
 Restaurer, dans une base de test : `mysql -h <hôte> -u <admin> -p wms_test < wms_<date>.sql`
 
@@ -154,4 +157,4 @@ Chaque contrôle écrit un JSON : prévoir un nettoyage, par exemple `find /var/
 
 ## 10. Tests
 
-`python -m unittest` : 21 tests sans réseau, réussis sous Windows et Linux. Vérifié aussi sur de vraies machines : les quatre diagnostics, une sauvegarde restaurée avec des sommes de contrôle identiques, les pannes (DNS arrêté, mauvais mot de passe, hôte absent) et le scan.
+`python -m unittest` : 28 tests sans réseau, réussis sous Windows et Linux. Vérifié aussi sur de vraies machines : les quatre diagnostics, une sauvegarde restaurée avec des sommes de contrôle identiques, les pannes (DNS arrêté, mauvais mot de passe, hôte absent) et le scan.
