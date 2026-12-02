@@ -157,4 +157,4 @@ Chaque contrôle écrit un JSON : prévoir un nettoyage, par exemple `find /var/
 
 ## 10. Tests
 
-`python -m unittest` : 28 tests sans réseau, réussis sous Windows et Linux. Vérifié aussi sur de vraies machines : les quatre diagnostics, une sauvegarde restaurée avec des sommes de contrôle identiques, les pannes (DNS arrêté, mauvais mot de passe, hôte absent) et le scan.
+`python -m unittest` : 27 tests sans réseau, réussis sous Windows et Linux. Vérifié aussi sur de vraies machines : les quatre diagnostics, une sauvegarde restaurée avec des sommes de contrôle identiques, les pannes (DNS arrêté, mauvais mot de passe, hôte absent) et le scan.
