@@ -1,7 +1,10 @@
 # À relancer après chaque changement d'IP dans inventory.ini.
 # Répercute les IP : DNS de DC01, agents Zabbix, configuration de NTL-SysToolbox.
+# Étiquettes : dns, agents, outil. Si les agents Zabbix sont déjà réglés
+# (supervision sur une autre adresse), sauter leur partie : --skip-tags agents
 
 - name: DC01 - enregistrements DNS des VMs Linux
+  tags: dns
   hosts: dc01
   gather_facts: false
   tasks:
@@ -20,6 +23,7 @@
       loop: "{{ groups['linux'] }}"
 
 - name: Agent Zabbix de WMS-DB - adresse de SUPER-01
+  tags: agents
   hosts: wms-db
   tasks:
     - name: Server et ServerActive
@@ -36,6 +40,7 @@
         state: restarted
 
 - name: Agent Zabbix de DC01 - adresse de SUPER-01
+  tags: agents
   hosts: dc01
   gather_facts: false
   tasks:
@@ -54,6 +59,7 @@
           Restart-Service 'Zabbix Agent 2'
 
 - name: SUPER-01 - adresses lues par NTL-SysToolbox
+  tags: outil
   hosts: super-01
   tasks:
     - name: Dossier de configuration
