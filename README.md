@@ -35,12 +35,14 @@ nt ansible-vault encrypt group_vars/all/vault.yml
 nt ansible linux -m ping
 nt ansible-playbook docker.yml wms-db.yml super-01.yml
 nt ansible-playbook labo-ips.yml        # après l'installation des agents Zabbix
+# agents Zabbix déjà réglés sur une autre adresse : --skip-tags agents
 ```
 
 ## Une IP a changé ?
 
 1. Corriger `ansible/inventory.ini` (seule source de vérité des IP).
-2. `nt ansible-playbook labo-ips.yml` : DNS de DC01, agents Zabbix et adresses de l'outil.
+2. `nt ansible-playbook labo-ips.yml` : DNS de DC01, agents Zabbix et adresses de l'outil
+   (étiquettes `dns`, `agents`, `outil` ; `--skip-tags agents` pour ne pas toucher aux agents).
 
 ## Vérifier avant chaque commit
 
