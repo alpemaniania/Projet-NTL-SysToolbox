@@ -5,8 +5,8 @@ FROM ghcr.io/opentofu/opentofu:1-minimal AS tofu
 FROM python:3.12-slim
 COPY --from=tofu /usr/local/bin/tofu /usr/local/bin/tofu
 
-# Le réseau de l'école corrompt apt en HTTP : dépôts forcés en HTTPS.
-RUN sed -i "s|http://|https://|g" /etc/apt/sources.list.d/debian.sources \
+# Réseau de l'école : apt en HTTP arrive corrompu, on passe les dépôts en HTTPS.
+RUN sed -i 's|http://|https://|g' /etc/apt/sources.list.d/debian.sources \
  && apt-get update \
  && apt-get install -y --no-install-recommends openssh-client sshpass git nano \
  && rm -rf /var/lib/apt/lists/*
